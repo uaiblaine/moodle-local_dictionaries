@@ -46,6 +46,9 @@ closed, and code keys that no longer outgrow their column.
 - The CSV import refuses a file or pasted text larger than `manager::MAX_CSV_BYTES` (10 MB),
   checked in the form's validation as well as by the file picker, and runs with a one-hour time
   limit and the extra memory limit, so a large import does not stop between committed chunks.
+- Release zips and GitHub downloads now carry `lang/pt_br`, with every other language in the
+  repository: many sites install straight from GitHub. The package for the Moodle plugins
+  directory stays English-only and is built apart.
 
 ## [v4.5-r2] - 2026-10-23
 
