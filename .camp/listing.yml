@@ -1,0 +1,47 @@
+# CAMP listing (camp-registry.org): the plugin's page on the registry. Copy to
+# `.camp/listing.yml` in the plugin repo, on every release branch. The registry reads it, and the
+# screenshots it names, from git at each `v*` tag, so `docs/` paths work although `docs/` never
+# ships. Schema: https://camp-registry.org/schema/listing.schema.json
+# (validate with `mdl camp lint <repo>`, which runs the registry's own validator).
+#
+# Say the same things as the README and the plugins directory description: every table, what it
+# keeps and for how long, every capability, setting and dependency, any external service.
+name: Reference dictionaries
+summary: Named code lists (domain, code, label) that other plugins resolve and search, managed from one admin page.
+description: |
+  Reference dictionaries keeps named code lists for Moodle: a *domain* is one list (languages,
+  regional boards, departments), and each *item* has a code that consumers store, a label that
+  people read, a sort order, an active flag and an optional parent item, possibly in another
+  domain. Plugins store codes and ask this plugin for labels and for autocomplete matches; the
+  first consumer is the user profile field `profilefield_repeatable`.
+
+  - **One management page** under Site administration > Plugins > Local plugins creates and edits
+    domains and shows each one's visibility and item count.
+  - **CSV import** from a file or pasted text, with a header row, parent codes, sort order and an
+    active flag; rejected rows are listed with their line numbers, never dropped silently.
+  - **A PHP API and three web services** (two reads, one write) resolve labels, search items and
+    batch-upsert them. Codes match without regard to case and accents.
+  - **An autocomplete transport** for `core/form-autocomplete`.
+
+  Requires Moodle 5.2 and PHP 8.3 or later. No required plugin and no external service. Two
+  tables, `local_dictionaries_domain` and `local_dictionaries_item`, hold the lists until an
+  administrator changes them; no row names a user, so the plugin stores no personal data. Two
+  capabilities: `local/dictionaries:manage` (manager; the page and the write service) and
+  `local/dictionaries:view` (manager; reading restricted domains). The plugin has no stored
+  settings. One branch per Moodle version: 4.5, 5.1, 5.2 and 5.3.
+# Disclosure labels: fully-free | freemium | paid-service | external-account |
+# donation-supported | commercial-support-available | requires-core-patch.
+# `external-account` when the plugin only works with an account at another service.
+labels:
+  - fully-free
+links:
+  docs: https://github.com/uaiblaine/moodle-local_dictionaries#readme
+  issues: https://github.com/uaiblaine/moodle-local_dictionaries/issues
+  changelog: https://github.com/uaiblaine/moodle-local_dictionaries/blob/main/CHANGELOG.md
+screenshots:
+  - path: docs/screenshots/camp/01-domain-list.png
+    caption: "The management page's domain list: each code list with its visibility, item count and an edit link"
+  - path: docs/screenshots/camp/02-edit-domain.png
+    caption: "Editing a domain: its fixed shortname, a name, a description and who may look up its items"
+  - path: docs/screenshots/camp/03-import-csv.png
+    caption: "Importing items into a domain from pasted CSV text, with an optional parent domain for hierarchies"
