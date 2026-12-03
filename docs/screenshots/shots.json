@@ -1,0 +1,47 @@
+[
+  {
+    "name": "domain-list",
+    "user": "admin",
+    "theme": "boost",
+    "url": "/local/dictionaries/manage.php",
+    "caption": "The management page's domain list: each code list with its visibility, item count and an edit link",
+    "camp": true,
+    "viewport": "1440x1440",
+    "clip": ".local-dictionaries-domains",
+    "pad": 32
+  },
+  {
+    "name": "edit-domain",
+    "user": "admin",
+    "theme": "boost",
+    "url": "/local/dictionaries/manage.php?edit=lddemo_campuses",
+    "caption": "Editing a domain: its fixed shortname, a name, a description and who may look up its items",
+    "camp": true,
+    "viewport": "1440x636"
+  },
+  {
+    "name": "import-csv",
+    "user": "admin",
+    "theme": "boost",
+    "url": "/local/dictionaries/manage.php",
+    "caption": "Importing items into a domain from pasted CSV text, with an optional parent domain for hierarchies",
+    "camp": true,
+    "viewport": "1440x1440",
+    "clip": "#region-main form:nth-of-type(2)",
+    "pad": 0,
+    "actions": [
+      {
+        "type": "#id_importdomainshortname",
+        "text": "lddemo_campuses"
+      },
+      {
+        "type": "#id_importparentdomain",
+        "text": "lddemo_regions"
+      },
+      {
+        "type": "#id_csvtext",
+        "text": "code,label,parentcode\nCEN,Central campus,east\nDOC,Docklands campus,south"
+      }
+    ]
+  }
+]
