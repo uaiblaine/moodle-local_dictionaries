@@ -23,7 +23,7 @@ description: |
     batch-upsert them. Codes match without regard to case and accents.
   - **An autocomplete transport** for `core/form-autocomplete`.
 
-  Requires Moodle 4.5 and PHP 8.3 or later. No required plugin and no external service. Two
+  Requires Moodle 4.5 and PHP 8.1 or later. No required plugin and no external service. Two
   tables, `local_dictionaries_domain` and `local_dictionaries_item`, hold the lists until an
   administrator changes them; no row names a user, so the plugin stores no personal data. Two
   capabilities: `local/dictionaries:manage` (manager; the page and the write service) and
