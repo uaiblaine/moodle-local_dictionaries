@@ -4,9 +4,9 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [v5.2-r3] - Unreleased
+## [v5.3-r3] - Unreleased
 
-Moodle 5.2 branch (`MOODLE_502_STABLE`): version `2026042003`, release `v5.2-r3`. Bounds on
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100503`, release `v5.3-r3`. Bounds on
 the input that the search and the CSV import process, a predefined service that starts
 closed, and code keys that no longer outgrow their column.
 
@@ -18,7 +18,7 @@ closed, and code keys that no longer outgrow their column.
   Hangul or Tamil code keeps its length, and the item upsert and the CSV import refuse a code
   whose key is still over 255 characters (`errorcodetoolong`, `csvrejectcodetoolong`): a few
   characters, such as the musical symbol U+1D15E, never recompose.
-- The upgrade to `2026042003` rewrites the keys stored under the old derivation
+- The upgrade to `2026100503` rewrites the keys stored under the old derivation
   (`manager::rekey_items()`) and bumps the revision of each domain it touches. Without it, an
   item stored with the old key would stop resolving by its own code, and the next write of that
   code would add a second item.
@@ -50,9 +50,9 @@ closed, and code keys that no longer outgrow their column.
   repository: many sites install straight from GitHub. The package for the Moodle plugins
   directory stays English-only and is built apart.
 
-## [v5.2-r2] - 2026-10-23
+## [v5.3-r2] - 2026-10-23
 
-Moodle 5.2 branch (`MOODLE_502_STABLE`): version `2026042001`, release `v5.2-r2`. The plugin
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100501`, release `v5.3-r2`. The plugin
 brought to the Moodle plugins directory's submission guidelines.
 
 ### Added
@@ -75,10 +75,10 @@ brought to the Moodle plugins directory's submission guidelines.
   now reads `regional_boards`, matching the name placeholder "Regional boards". The manage
   template's example context follows.
 
-## [v5.2-r1] - 2026-10-13
+## [v5.3-r1] - 2026-10-13
 
-Moodle 5.2 branch (`MOODLE_502_STABLE`): version `2026042000`, release `v5.2-r1`,
-`MATURITY_STABLE`, `$plugin->supported = [502, 502]`, CI against core `MOODLE_502_STABLE`.
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100500`, release `v5.3-r1`,
+`MATURITY_STABLE`, `$plugin->supported = [503, 503]`, CI against core `MOODLE_503_STABLE`.
 
 First release on the one-branch-per-Moodle-version layout and the first `MATURITY_STABLE` one:
 `MOODLE_405_STABLE` (`v4.5-r1`), `MOODLE_501_STABLE` (`v5.1-r1`), `MOODLE_502_STABLE`
