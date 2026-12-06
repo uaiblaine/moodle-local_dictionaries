@@ -32,7 +32,7 @@ use local_dictionaries\local\manager;
  */
 final class upgrade_test extends \advanced_testcase {
     /** @var int The step that recomposes stored code keys, in this branch's version namespace. */
-    private const REKEY_STEP = 2026042003;
+    private const REKEY_STEP = 2026100503;
 
     /**
      * Upgrading from before the step rewrites a code key stored under the old derivation.

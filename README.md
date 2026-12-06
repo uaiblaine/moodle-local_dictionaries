@@ -21,9 +21,9 @@ no personal data (see [Data stored](#data-stored)).
 Requirements
 ------------
 
-- Moodle 5.2 (branch `MOODLE_502_STABLE`; releases `v5.2-rN`), PHP 8.3 or later. Other Moodle
+- Moodle 5.3 (branch `MOODLE_503_STABLE`; releases `v5.3-rN`), PHP 8.3 or later. Other Moodle
   versions have their own branches.
-- PostgreSQL 16+, MySQL 8.4+ or MariaDB 10.11+, as Moodle 5.2 requires
+- PostgreSQL 17+, MySQL 8.4+ or MariaDB 11.4+, as Moodle 5.3 requires
 
 
 Installation

@@ -32,11 +32,11 @@
  * @return bool Always true.
  */
 function xmldb_local_dictionaries_upgrade(int $oldversion): bool {
-    if ($oldversion < 2026042003) {
+    if ($oldversion < 2026100503) {
         // The code key is now recomposed to NFC: rewrite the keys stored under the old derivation
         // (Hangul and other scripts whose decomposition is not only combining marks).
         (new \local_dictionaries\local\manager())->rekey_items();
-        upgrade_plugin_savepoint(true, 2026042003, 'local', 'dictionaries');
+        upgrade_plugin_savepoint(true, 2026100503, 'local', 'dictionaries');
     }
 
     return true;
