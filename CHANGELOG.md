@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [v5.3-r3] - Unreleased
 
-Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100503`, release `v5.3-r3`. Bounds on
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100504`, release `v5.3-r3`. Bounds on
 the input that the search and the CSV import process, a predefined service that starts
 closed, and code keys that no longer outgrow their column.
 
@@ -32,6 +32,10 @@ closed, and code keys that no longer outgrow their column.
   enabled state it had, because core never rewrites it.
 
 ### Changed
+- The management page's "Edit" link text and the CSV import report's "more rejected rows" line are now built
+  from the plain shortname and the plain count by the page and printed escaped once, not handed to the
+  `{{#str}}` helper (D200, K41). No visible change; a new test scans every template for a string helper that
+  takes a variable, and another renders both sentences.
 - `api::lookup()`, `resolver::resolve_bulk()` and `resolver::resolve()` (and so the
   `local_dictionaries_get_reference_labels` web service) leave out a code longer than
   `keys::MAX_INPUT_LENGTH` (1020 characters) and derive no key from it, the bound the search

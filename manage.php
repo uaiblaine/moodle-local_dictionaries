@@ -107,7 +107,8 @@ if ($importdata = $importform->get_data()) {
                 'summary' => $message,
                 'rows' => $rows,
                 'hashidden' => $hidden > 0,
-                'hidden' => $hidden,
+                // The sentence is built here from the integer and printed escaped once by the template.
+                'hiddenlabel' => get_string('csvrejectedhidden', 'local_dictionaries', $hidden),
             ]);
             $type = \core\output\notification::NOTIFY_WARNING;
         }

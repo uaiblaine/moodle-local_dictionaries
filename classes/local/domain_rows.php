@@ -56,6 +56,7 @@ final class domain_rows {
                 'itemcount' => (int)$domain->itemcount,
                 'timemodified' => userdate((int)$domain->timemodified),
                 'editurl' => (new moodle_url($pageurl, ['edit' => (string)$domain->shortname]))->out(false),
+                'editlabel' => get_string('editdomain', 'local_dictionaries', (string)$domain->shortname),
             ];
         }
         return $rows;
