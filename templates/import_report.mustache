@@ -24,7 +24,7 @@
     * summary - import summary text
     * rows - list of rejected rows, each with text
     * hashidden - whether some rejected rows are not listed
-    * hidden - number of rejected rows not listed
+    * hiddenlabel - the sentence that says how many rejected rows are not listed
 
     Example context (json):
     {
@@ -33,7 +33,7 @@
             {"text": "Line 3: fewer than two columns."}
         ],
         "hashidden": true,
-        "hidden": 4
+        "hiddenlabel": "4 more rejected rows are not listed."
     }
 }}
 <div class="local-dictionaries-import-report">
@@ -44,6 +44,6 @@
         {{/rows}}
     </ul>
     {{#hashidden}}
-    <p>{{#str}}csvrejectedhidden, local_dictionaries, {{hidden}}{{/str}}</p>
+    <p>{{hiddenlabel}}</p>
     {{/hashidden}}
 </div>

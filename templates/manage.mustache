@@ -22,7 +22,7 @@
     Context variables required for this template:
     * hasdomains - whether the list has rows
     * domains - list of domains: shortname, name, description, visibility (text), itemcount,
-      timemodified (text), editurl
+      timemodified (text), editurl, editlabel (the link's text, built from the plain shortname)
 
     Example context (json):
     {
@@ -35,7 +35,8 @@
                 "visibility": "Any logged-in user except guests",
                 "itemcount": 12,
                 "timemodified": "2 April 2026",
-                "editurl": "https://example.com/local/dictionaries/manage.php?edit=regional_boards"
+                "editurl": "https://example.com/local/dictionaries/manage.php?edit=regional_boards",
+                "editlabel": "Edit regional_boards"
             }
         ]
     }
@@ -65,7 +66,7 @@
             <td>{{visibility}}</td>
             <td>{{itemcount}}</td>
             <td>{{timemodified}}</td>
-            <td><a href="{{editurl}}">{{#str}}editdomain, local_dictionaries, {{shortname}}{{/str}}</a></td>
+            <td><a href="{{editurl}}">{{editlabel}}</a></td>
         </tr>
         {{/domains}}
     </tbody>
