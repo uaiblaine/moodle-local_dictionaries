@@ -134,6 +134,33 @@ final class get_reference_labels_test extends \advanced_testcase {
     }
 
     /**
+     * With formatstringstriptags off a label still leaves the service as text, and a raw request gets it as stored.
+     */
+    public function test_labels_are_text_with_striptags_off(): void {
+        $this->resetAfterTest();
+        set_config('formatstringstriptags', 0);
+        \core\di::reset_container();
+        $this->create_domains();
+        /** @var \local_dictionaries_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_dictionaries');
+        $generator->create_item(['domain' => 'open', 'code' => 'rd', 'label' => 'R&D <b>unit</b>']);
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $result = get_reference_labels::execute('open', ['rd']);
+        $result = external_api::clean_returnvalue(get_reference_labels::execute_returns(), $result);
+        $this->assertSame([['code' => 'rd', 'label' => 'R&D unit']], $result['items']);
+
+        $settings = \core_external\external_settings::get_instance();
+        $settings->set_raw(true);
+        try {
+            $result = get_reference_labels::execute('open', ['rd']);
+        } finally {
+            $settings->set_raw(false);
+        }
+        $this->assertSame('R&D <b>unit</b>', $result['items'][0]['label']);
+    }
+
+    /**
      * The view capability opens restricted domains, but does not allow writes.
      */
     public function test_view_capability_reads_restricted_domains(): void {
