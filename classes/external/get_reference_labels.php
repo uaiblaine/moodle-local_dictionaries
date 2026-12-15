@@ -22,10 +22,12 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use core_external\external_settings;
 use core_external\util;
 use invalid_parameter_exception;
 use local_dictionaries\local\access;
 use local_dictionaries\local\manager;
+use local_dictionaries\local\plaintext;
 use local_dictionaries\resolver;
 
 /**
@@ -81,11 +83,15 @@ class get_reference_labels extends external_api {
         }
 
         $context = context_system::instance();
+        // A raw request gets the stored label.
+        $raw = external_settings::get_instance()->get_raw();
         $items = [];
         foreach (resolver::resolve_bulk($params['domain'], $params['codes']) as $code => $label) {
             $items[] = [
                 'code' => (string)$code,
-                'label' => util::format_string((string)$label, $context, true, ['escape' => false]),
+                'label' => $raw
+                    ? (string)$label
+                    : plaintext::from_formatted(util::format_string((string)$label, $context, true, ['escape' => false])),
             ];
         }
         return ['items' => $items];

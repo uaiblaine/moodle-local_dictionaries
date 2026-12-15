@@ -31,8 +31,8 @@ final class domain_rows {
     /**
      * Template context rows for the domain list.
      *
-     * The name and description are admin-entered and may carry multilang spans, so they go through
-     * format_string() with the escaping off: the template's double stash escapes them once.
+     * The name and description are admin-entered and may carry multilang spans, so they are formatted
+     * in their plain spelling: the template's double stash escapes them once.
      *
      * @param array $domains Domain records as returned by {@see manager::list_domains()}, with itemcount.
      * @param context $context Context the strings are filtered in.
@@ -44,12 +44,8 @@ final class domain_rows {
         foreach ($domains as $domain) {
             $rows[] = [
                 'shortname' => (string)$domain->shortname,
-                'name' => format_string((string)$domain->name, true, ['context' => $context, 'escape' => false]),
-                'description' => format_string(
-                    (string)($domain->description ?? ''),
-                    true,
-                    ['context' => $context, 'escape' => false]
-                ),
+                'name' => plaintext::format((string)$domain->name, $context),
+                'description' => plaintext::format((string)($domain->description ?? ''), $context),
                 'visibility' => (int)$domain->visibility === api::VISIBILITY_LOGGEDIN
                     ? get_string('visibilityloggedin', 'local_dictionaries')
                     : get_string('visibilityrestricted', 'local_dictionaries'),

@@ -6,11 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [v5.3-r3] - Unreleased
 
-Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100504`, release `v5.3-r3`. Bounds on
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100505`, release `v5.3-r3`. Bounds on
 the input that the search and the CSV import process, a predefined service that starts
 closed, and code keys that no longer outgrow their column.
 
 ### Fixed
+- Domain names, descriptions and item labels are plain text on a site that has switched off "Remove HTML tags
+  from all activity names" (`formatstringstriptags`), where `format_string()` returns HTML even with escaping off and
+  "R&D" was drawn as "R&amp;D". They are formatted by the new `local\plaintext` helper, held by a test that scans the
+  plugin; a raw web service request still gets the stored label. Nothing changes with the setting on. No database
+  changes (version `2026100505`).
 - A code in a script whose canonical decomposition is not only combining marks got a lookup key
   longer than the code: a Hangul syllable became two or three jamo, so a code of 86 syllables
   had a 258-character key and its write failed with a database error instead of the plugin's
