@@ -63,6 +63,21 @@ final class domain_rows_test extends \advanced_testcase {
     }
 
     /**
+     * With formatstringstriptags off the name and description are still text.
+     */
+    public function test_names_are_text_with_striptags_off(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('formatstringstriptags', 0);
+        \core\di::reset_container();
+        (new manager())->upsert_domain('plain', 'Ham & <b>Eggs</b>', 'Salt & <i>Pepper</i>');
+
+        $rows = $this->rows();
+        $this->assertSame('Ham & Eggs', $rows[0]['name']);
+        $this->assertSame('Salt & Pepper', $rows[0]['description']);
+    }
+
+    /**
      * Multilang spans in the name and description are resolved to the user's language.
      */
     public function test_multilang_spans_are_filtered(): void {

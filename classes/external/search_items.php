@@ -22,9 +22,11 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use core_external\external_settings;
 use core_external\util;
 use local_dictionaries\api;
 use local_dictionaries\local\access;
+use local_dictionaries\local\plaintext;
 
 /**
  * Search the active items of one domain, for autocomplete widgets.
@@ -104,8 +106,12 @@ class search_items extends external_api {
 
         $result = api::search($params['domain'], $params['query'], $params['limit'], $parentcode, $parentdomain);
         $context = context_system::instance();
+        // A raw request gets the stored label.
+        $raw = external_settings::get_instance()->get_raw();
         foreach ($result['items'] as &$item) {
-            $item['label'] = util::format_string($item['label'], $context, true, ['escape' => false]);
+            $item['label'] = $raw
+                ? (string)$item['label']
+                : plaintext::from_formatted(util::format_string($item['label'], $context, true, ['escape' => false]));
         }
         unset($item);
         return $result;
