@@ -6,7 +6,7 @@ fields. Its first consumer is the user profile field plugin `profilefield_repeat
 an administrator page for domains and CSV import, a static resolver and a search API with a
 cache, three web service functions and one AMD module (an autocomplete transport). It has two
 tables of its own and stores **no personal data**: the rows are dictionaries entered by
-administrators. It has one branch per Moodle version (4.5, 5.1, 5.2 = `main`, 5.3), each
+administrators. It has one branch per Moodle version (4.5, 5.1, 5.2 and 5.3 = `main`), each
 declared stable.
 
 ## Who is trusted
@@ -35,10 +35,12 @@ declared stable.
   `require_login()`), refuses the guest user, then checks the capability or the recorded
   domain visibility. The domain is `PARAM_ALPHANUMEXT`, normalised to `^[a-z0-9_]+$`.
 - `services.php` also defines a predefined service "Reference dictionaries API"
-  (`restrictedusers => 0`, enabled) holding the three functions; the checks above still
-  decide each call.
-- Page script: `manage.php`, an `admin_externalpage` registered under `$hassiteconfig` that
-  also calls `require_capability(manage)`. Two moodleforms (create or edit a domain; import
+  (`restrictedusers => 1`, `enabled => 0`) holding the three functions: a new site gets it
+  disabled and limited to authorised users; an upgraded site is limited to authorised users too but
+  keeps the enabled state it had, because core never rewrites that. The checks above still decide
+  each call.
+- Page script: `manage.php`, an `admin_externalpage` registered for `$hassiteconfig` or holders of
+  `local/dictionaries:manage` that also calls `require_capability(manage)`. Two moodleforms (create or edit a domain; import
   CSV by upload or pasted text) and a Mustache domain list. Error text is escaped with `s()`
   because notifications render raw HTML; the import report is a Mustache template whose
   rejected rows show only line numbers, never file content.
@@ -48,7 +50,7 @@ declared stable.
   code key; a write bumps the revision) and `domains` (request).
 - Events: `domain_created`, `domain_updated`, `items_imported` (one per batch).
 - Tables: `local_dictionaries_domain` and `local_dictionaries_item` (unique on shortname and
-  on domain plus lowercased code key). All queries use placeholders, `get_in_or_equal()` and
+  on domain plus code key, the code without accents and lowercased). All queries use placeholders, `get_in_or_equal()` and
   `sql_like()` with `sql_like_escape()`. No file serving, no outbound HTTP, nothing compiled
   or evaluated from input.
 - Privacy provider: `null_provider`.
@@ -64,7 +66,10 @@ declared stable.
   index; `code` keeps the spelling of the last write.
 - **CSV imports are chunked, web service batches are capped.** Admin imports run in chunks
   of 5000, each in its own transaction, after every parent code has been checked; the web
-  services refuse more than 5000 items per call.
+  services refuse more than 5000 items per call. A failure in a later chunk leaves the earlier ones
+  saved, and the page says how many rows that is.
+- **Writes of items are serialised** by one core lock over the checks and the writes, for every
+  domain; a writer that waits ten seconds is refused with `errorbusy`.
 
 ## De-emphasise
 

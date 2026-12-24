@@ -56,7 +56,12 @@ Site administration > Plugins > Local plugins > Manage reference dictionaries.
   valid UTF-8, have fewer than two columns, an empty code or a code longer than 255 characters
   are rejected and listed with their line numbers (the first 20); they are never dropped
   silently. A code repeated in the file keeps its last row. Parent codes are looked up in the
-  optional parent domain, or in the imported domain itself.
+  optional parent domain, or in the imported domain itself. An import is saved in groups of 5000
+  rows. When a later group fails, the page shows the error and how many items were inserted and
+  updated before it; those stay saved. Correct the file and import it again.
+
+One import or web service update of items runs at a time. Another one waits up to ten seconds and
+is then refused as busy (error code `errorbusy`), with nothing saved: try it again.
 
 Codes are case-insensitive and accent-insensitive on every database: `ABC`, `abc` and `ábc` are
 one item, which keeps the spelling of the last write. Inactive items still resolve, so stored codes keep displaying, but search no longer
@@ -135,7 +140,9 @@ Option values are codes; option labels read "label (code)".
 All three are available to AJAX and belong to the predefined service "Reference dictionaries
 API" (`local_dictionaries_api`). Batches are capped at 5000 items per call; a search query or
 parent code longer than 1020 characters returns no items, and a code longer than that is left
-out of the labels it resolves.
+out of the labels it resolves. `local_dictionaries_upsert_reference_items` answers the error
+`errorbusy`, having saved nothing, while a CSV import or another call is writing items: call it again
+a little later.
 
 The plugin's own pages call the functions through AJAX and do not need the service. It is for
 integrations that call with a token, and it is installed disabled and limited to authorised
@@ -194,6 +201,9 @@ Troubleshooting
 - **An import reports "errorcodecollision" on MySQL or MariaDB**: the database collation
   treats two codes as equal that the plugin keeps apart (for example `ß` and `ss`). Rename
   one of them.
+- **A large import ends in a blank page or a server error**: the request ran out of time or memory.
+  The groups of 5000 rows already written stay saved and no message can count them; import the
+  file again, or split it.
 - **Labels look stale right after a change made directly in the database**: the label cache
   is invalidated by the plugin's own writes only. Purge the caches.
 

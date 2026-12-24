@@ -18,6 +18,7 @@ namespace local_dictionaries\local;
 
 use coding_exception;
 use context_system;
+use core\lock\lock_config;
 use core_text;
 use local_dictionaries\api;
 use local_dictionaries\event\domain_created;
@@ -56,6 +57,18 @@ class manager {
      * partial import.
      */
     public const MAX_CSV_BYTES = 10485760;
+
+    /** @var string Type of the lock every writer of items takes ({@see self::with_items_lock()}). */
+    public const LOCK_TYPE = 'local_dictionaries';
+
+    /** @var string Resource of that lock. */
+    public const LOCK_RESOURCE = 'items';
+
+    /** @var int Seconds a write waits for another one before it is refused as busy. */
+    private const LOCK_WAIT = 10;
+
+    /** @var int The same for the upgrade, which has nobody to ask to try again. */
+    private const LOCK_WAIT_UPGRADE = 600;
 
     /** @var int Number of keys per IN () lookup, well under every driver's placeholder limit. */
     private const LOOKUP_CHUNK = 1000;
@@ -305,7 +318,7 @@ class manager {
      * @param string|null $parentdomain Shortname of the domain holding the parent items.
      * @return array ['inserted' => int, 'updated' => int, 'ignored' => int]
      * @throws moodle_exception On an unknown domain or parent, a self-parent, a parent cycle, an
-     *     over-long code or a code collision.
+     *     over-long code or a code collision, or while another write of items runs (errorbusy).
      */
     public function upsert_items(string $domainshortname, array $items, ?string $parentdomain = null): array {
         $this->ensure_tables_available();
@@ -313,8 +326,10 @@ class manager {
         $parent = $this->parent_domain($domain, $parentdomain);
 
         [$normalised, $ignored] = $this->normalise_items($items);
-        $this->check_parents((int)$domain->id, (int)$parent->id, $normalised);
-        $counts = $this->write_batch($domain, (int)$parent->id, $normalised);
+        $counts = $this->with_items_lock(function () use ($domain, $parent, $normalised): array {
+            $this->check_parents((int)$domain->id, (int)$parent->id, $normalised);
+            return $this->write_batch($domain, (int)$parent->id, $normalised);
+        });
         $counts['ignored'] += $ignored;
 
         if (!empty($items)) {
@@ -332,8 +347,11 @@ class manager {
      * child or in an earlier one (a chunk resolves parents from the database and its own
      * batch only), and a parent cycle is refused before any write. One items_imported event is
      * fired per committed chunk, with that chunk's counts (items dropped before any write count in
-     * the first), so a failure in chunk N leaves an event for every chunk already committed. The
-     * web services keep the hard MAX_BATCH_SIZE limit instead.
+     * the first), so a failure in chunk N leaves an event for every chunk already committed, and
+     * is thrown as a {@see partial_import_exception} with the counts of those chunks. The items
+     * lock is held from the first check to the last chunk: the check of the whole list has to stay
+     * true until its last item is written. The web services keep the hard MAX_BATCH_SIZE limit
+     * instead.
      *
      * @param string $domainshortname
      * @param array $items See {@see self::upsert_items()}.
@@ -341,8 +359,9 @@ class manager {
      * @param string|null $parentdomain Shortname of the domain holding the parent items.
      * @return array ['inserted' => int, 'updated' => int, 'ignored' => int]
      * @throws coding_exception When the chunk size is not positive.
+     * @throws partial_import_exception When a chunk fails after an earlier one saved rows.
      * @throws moodle_exception On an unknown domain or parent, a self-parent, a parent cycle, an
-     *     over-long code or a code collision.
+     *     over-long code or a code collision, or while another write of items runs (errorbusy).
      */
     public function upsert_items_chunked(
         string $domainshortname,
@@ -360,6 +379,30 @@ class manager {
         $parent = $this->parent_domain($domain, $parentdomain);
 
         [$normalised, $ignored] = $this->normalise_items($items);
+        return $this->with_items_lock(
+            fn(): array => $this->write_chunks($domain, $parent, $normalised, $ignored, $chunksize)
+        );
+    }
+
+    /**
+     * Check and write the whole list of a chunked import, under the items lock.
+     *
+     * @param \stdClass $domain
+     * @param \stdClass $parent The domain holding the parent items.
+     * @param array $normalised Map of codekey => normalised item.
+     * @param int $ignored Number of items dropped before any write.
+     * @param int $chunksize
+     * @return array ['inserted' => int, 'updated' => int, 'ignored' => int]
+     * @throws partial_import_exception When a chunk fails after an earlier one saved rows.
+     * @throws moodle_exception See {@see self::upsert_items_chunked()}.
+     */
+    private function write_chunks(
+        \stdClass $domain,
+        \stdClass $parent,
+        array $normalised,
+        int $ignored,
+        int $chunksize
+    ): array {
         $this->check_parents((int)$domain->id, (int)$parent->id, $normalised);
         if ((int)$parent->id === (int)$domain->id) {
             $normalised = $this->order_parents_first($normalised);
@@ -372,7 +415,14 @@ class manager {
         ];
         $pendingignored = $ignored;
         foreach (array_chunk($normalised, $chunksize, true) as $chunk) {
-            $counts = $this->write_batch($domain, (int)$parent->id, $chunk);
+            try {
+                $counts = $this->write_batch($domain, (int)$parent->id, $chunk);
+            } catch (moodle_exception $e) {
+                if ($totals['inserted'] + $totals['updated'] === 0) {
+                    throw $e;
+                }
+                throw new partial_import_exception($e, $totals);
+            }
             $totals['inserted'] += $counts['inserted'];
             $totals['updated'] += $counts['updated'];
             $totals['ignored'] += $counts['ignored'];
@@ -389,6 +439,29 @@ class manager {
     }
 
     /**
+     * Run a write of items alone: what it checks must still be true when it writes.
+     *
+     * One lock for every domain, because a parent may sit in another domain and a cycle can run
+     * through two. Everything the write reads about stored items is read inside $write.
+     *
+     * @param callable $write
+     * @param int $wait Seconds to wait for another writer.
+     * @return mixed What $write returns.
+     * @throws moodle_exception When another write still runs after the wait (errorbusy).
+     */
+    private function with_items_lock(callable $write, int $wait = self::LOCK_WAIT) {
+        $lock = lock_config::get_lock_factory(self::LOCK_TYPE)->get_lock(self::LOCK_RESOURCE, $wait);
+        if (!$lock) {
+            throw new moodle_exception('errorbusy', 'local_dictionaries');
+        }
+        try {
+            return $write();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Rewrite every stored code key that {@see keys::code_key()} now derives differently.
      *
      * Called by the upgrade step that changes the derivation. A key read back from the database
@@ -398,12 +471,20 @@ class manager {
      * with another row of its domain. Each domain with a rewritten key gets a revision bump.
      *
      * @return int Number of items rewritten.
-     * @throws moodle_exception When the plugin tables are missing.
+     * @throws moodle_exception When the plugin tables are missing, or another write of items does not end (errorbusy).
      */
     public function rekey_items(): int {
-        global $DB;
-
         $this->ensure_tables_available();
+        return $this->with_items_lock(fn(): int => $this->rewrite_keys(), self::LOCK_WAIT_UPGRADE);
+    }
+
+    /**
+     * Rewrite the stale code keys, under the items lock.
+     *
+     * @return int Number of items rewritten.
+     */
+    private function rewrite_keys(): int {
+        global $DB;
 
         $changed = [];
         $rows = $DB->get_recordset(domains::ITEM_TABLE, null, 'id', 'id, domainid, code, codekey');
@@ -529,7 +610,7 @@ class manager {
     /**
      * Refuse a batch whose parent codes name no item, name the item itself or close a cycle.
      *
-     * Runs before the first write of both write paths. A parent counts as present when it is
+     * Runs under the items lock, before the first write of both write paths. A parent counts as present when it is
      * stored in the parent domain or, when the parent domain is the item's own domain, when it is
      * part of the batch.
      *
