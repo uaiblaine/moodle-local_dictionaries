@@ -130,8 +130,8 @@ class resolver {
             foreach ($rows as $row) {
                 $codekey = (string)$row->codekey;
                 // A collation that folds more than the code key does (MariaDB's utf8mb4_unicode_ci
-                // reads 'ß' as 'ss') can return a row for a key nobody asked for; only exact key
-                // matches count.
+                // reads 'ß' as 'ss') can return a row for a key nobody asked for. It has no cache
+                // key, so storing it would put its label in the cache under an empty one.
                 if (!isset($cachekeys[$codekey])) {
                     continue;
                 }
