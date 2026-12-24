@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [v5.3-r3] - Unreleased
 
-Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100506`, release `v5.3-r3`. Bounds on
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100507`, release `v5.3-r3`. Bounds on
 the input that the search and the CSV import process, a predefined service that starts
 closed, and code keys that no longer outgrow their column.
 
 ### Fixed
+- On a phone, the "Existing domains" table of the management page scrolls inside its own box instead of running past the
+  right edge of the screen and widening the whole page.
 - A CSV import that fails after some of its groups of 5000 rows were saved says how many items were inserted and
   updated before the error, beside the error itself: the page showed the error alone, as if nothing had been
   imported. `manager::upsert_items_chunked()` throws the new `local\partial_import_exception`, which keeps the
