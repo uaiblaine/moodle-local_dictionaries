@@ -164,16 +164,23 @@ final class resolver_test extends \advanced_testcase {
      * A code whose key differs from a stored one is not resolved to it, even where the collation folds the two.
      *
      * MariaDB (utf8mb4_unicode_ci) treats 'ß' and 'ss' as equal in the IN list, so it returns the
-     * 'ss' row for the key 'ß'; PostgreSQL does not. The result must be the same on both.
+     * 'ss' row for the key 'ß'; PostgreSQL does not. The result must be the same on both, and so must
+     * the label cache: a row nobody asked for has no cache key, and an unguarded write stores it under ''.
      */
     public function test_resolve_bulk_ignores_rows_the_collation_folds_onto_another_key(): void {
+        global $DB;
+
         $this->resetAfterTest();
         $this->generator()->create_domain(['shortname' => 'folds']);
         $this->generator()->create_item(['domain' => 'folds', 'code' => 'ss', 'label' => 'Double s']);
 
         $this->assertSame([], resolver::resolve_bulk('folds', ['ß']));
+        $this->assertFalse(\cache::make('local_dictionaries', 'labels')->get(''));
+        // A second read, which would find a label cached for 'ß' by the first.
         $this->assertNull(resolver::resolve('folds', 'ß'));
-        // Control: the stored spelling still resolves.
+        // Control: the stored spelling still resolves, and its label does reach the cache.
+        $this->assertSame(['ss' => 'Double s'], resolver::resolve_bulk('folds', ['ss']));
+        $DB->set_field('local_dictionaries_item', 'label', 'Changed behind the cache', ['codekey' => 'ss']);
         $this->assertSame(['ss' => 'Double s'], resolver::resolve_bulk('folds', ['ss']));
     }
 
