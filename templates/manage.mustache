@@ -44,33 +44,35 @@
 <h3 class="h5 mt-4">{{#str}}existingdomains, local_dictionaries{{/str}}</h3>
 
 {{#hasdomains}}
-<table class="table table-striped local-dictionaries-domains">
-    <thead>
-        <tr>
-            <th scope="col">{{#str}}shortname, local_dictionaries{{/str}}</th>
-            <th scope="col">{{#str}}name, local_dictionaries{{/str}}</th>
-            <th scope="col">{{#str}}domainvisibility, local_dictionaries{{/str}}</th>
-            <th scope="col">{{#str}}itemcount, local_dictionaries{{/str}}</th>
-            <th scope="col">{{#str}}timemodified, local_dictionaries{{/str}}</th>
-            <th scope="col">{{#str}}actions, local_dictionaries{{/str}}</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#domains}}
-        <tr>
-            <td>{{shortname}}</td>
-            <td>
-                {{name}}
-                {{#description}}<div class="small">{{description}}</div>{{/description}}
-            </td>
-            <td>{{visibility}}</td>
-            <td>{{itemcount}}</td>
-            <td>{{timemodified}}</td>
-            <td><a href="{{editurl}}">{{editlabel}}</a></td>
-        </tr>
-        {{/domains}}
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-striped local-dictionaries-domains">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}shortname, local_dictionaries{{/str}}</th>
+                <th scope="col">{{#str}}name, local_dictionaries{{/str}}</th>
+                <th scope="col">{{#str}}domainvisibility, local_dictionaries{{/str}}</th>
+                <th scope="col">{{#str}}itemcount, local_dictionaries{{/str}}</th>
+                <th scope="col">{{#str}}timemodified, local_dictionaries{{/str}}</th>
+                <th scope="col">{{#str}}actions, local_dictionaries{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#domains}}
+            <tr>
+                <td>{{shortname}}</td>
+                <td>
+                    {{name}}
+                    {{#description}}<div class="small">{{description}}</div>{{/description}}
+                </td>
+                <td>{{visibility}}</td>
+                <td>{{itemcount}}</td>
+                <td>{{timemodified}}</td>
+                <td><a href="{{editurl}}">{{editlabel}}</a></td>
+            </tr>
+            {{/domains}}
+        </tbody>
+    </table>
+</div>
 {{/hasdomains}}
 
 {{^hasdomains}}

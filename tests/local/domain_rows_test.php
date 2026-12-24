@@ -63,6 +63,27 @@ final class domain_rows_test extends \advanced_testcase {
     }
 
     /**
+     * The table scrolls inside its own box, as every table core writes does, instead of widening the page of a phone.
+     */
+    public function test_the_table_scrolls_inside_its_own_box(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        (new manager())->upsert_domain('regional_boards', 'Regional boards', '');
+
+        $html = $PAGE->get_renderer('core')->render_from_template('local_dictionaries/manage', [
+            'hasdomains' => true,
+            'domains' => $this->rows(),
+        ]);
+        $dom = new \DOMDocument();
+        $dom->loadHTML('<body>' . $html . '</body>', LIBXML_NOERROR);
+        $tables = $dom->getElementsByTagName('table');
+        $this->assertCount(1, $tables);
+        $this->assertStringContainsString('regional_boards', $tables->item(0)->textContent);
+        $this->assertSame('table-responsive', $tables->item(0)->parentNode->getAttribute('class'));
+    }
+
+    /**
      * With formatstringstriptags off the name and description are still text.
      */
     public function test_names_are_text_with_striptags_off(): void {
