@@ -24,6 +24,7 @@
 
 use local_dictionaries\local\domain_rows;
 use local_dictionaries\local\manager;
+use local_dictionaries\local\partial_import_exception;
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -113,6 +114,8 @@ if ($importdata = $importform->get_data()) {
             $type = \core\output\notification::NOTIFY_WARNING;
         }
         redirect($PAGE->url, $message, null, $type);
+    } catch (partial_import_exception $e) {
+        $error = $e->message_with_totals();
     } catch (moodle_exception $e) {
         $error = $e->getMessage();
     }
