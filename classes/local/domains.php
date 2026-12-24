@@ -36,7 +36,43 @@ final class domains {
     private static ?bool $tablesavailable = null;
 
     /**
-     * Whether both plugin tables exist.
+     * Whether the plugin is installed, for the read paths.
+     *
+     * Core records the version once the tables exist, and get_config() answers from the shared
+     * configuration cache. {@see self::tables_available()} reads the list of every table of the
+     * database instead, on each request that asks.
+     *
+     * @return bool
+     */
+    public static function installed(): bool {
+        return (bool)get_config('local_dictionaries', 'version');
+    }
+
+    /**
+     * Run a query of a read path, which gives no result instead of failing when a table is missing.
+     *
+     * The version stays recorded when a table was dropped by hand or left out of a database
+     * restore. Any other database error is thrown.
+     *
+     * @param callable $query
+     * @param mixed $missing What to return when a plugin table is missing.
+     * @return mixed What $query returns, or $missing.
+     * @throws \dml_exception
+     */
+    public static function read(callable $query, $missing) {
+        try {
+            return $query();
+        } catch (\dml_exception $e) {
+            if (self::tables_available()) {
+                throw $e;
+            }
+            debugging('local_dictionaries: a plugin table is missing: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            return $missing;
+        }
+    }
+
+    /**
+     * Whether both plugin tables exist in the database, for the write paths.
      *
      * @return bool
      */
@@ -59,8 +95,8 @@ final class domains {
      * Return the recorded row of one domain (id, shortname, visibility, revision), or null.
      *
      * Read through a request cache: one query per existing domain and request (a missing domain
-     * is not cached). The caller must have checked {@see self::tables_available()} and
-     * normalised the shortname.
+     * is not cached), null when the table is missing. The caller must have checked
+     * {@see self::installed()} and normalised the shortname.
      *
      * @param string $shortname A shortname already normalised by {@see keys::domain()}.
      * @return \stdClass|null
@@ -84,10 +120,9 @@ final class domains {
             }
         }
 
-        $record = $DB->get_record(
-            self::DOMAIN_TABLE,
-            ['shortname' => $shortname],
-            'id, shortname, visibility, revision'
+        $record = self::read(
+            fn() => $DB->get_record(self::DOMAIN_TABLE, ['shortname' => $shortname], 'id, shortname, visibility, revision'),
+            false
         );
         if (!$record) {
             return null;

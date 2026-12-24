@@ -107,7 +107,7 @@ class api {
      */
     private static function is_open(string $domain): bool {
         $shortname = keys::domain($domain);
-        $record = ($shortname !== '' && domains::tables_available()) ? domains::get($shortname) : null;
+        $record = ($shortname !== '' && domains::installed()) ? domains::get($shortname) : null;
         return $record && (int)$record->visibility === self::VISIBILITY_LOGGEDIN;
     }
 
@@ -138,11 +138,20 @@ class api {
      * @return array List of the arrays described above.
      */
     public static function list_domains(): array {
-        global $DB;
-
-        if (!domains::tables_available()) {
+        if (!domains::installed()) {
             return [];
         }
+        return domains::read(fn() => self::domain_list(), []);
+    }
+
+    /**
+     * The list of {@see self::list_domains()}, read from the tables.
+     *
+     * @return array
+     */
+    private static function domain_list(): array {
+        global $DB;
+
         $records = $DB->get_records(
             domains::DOMAIN_TABLE,
             null,
@@ -218,7 +227,7 @@ class api {
         global $DB;
 
         $domain = keys::domain($domain);
-        if ($domain === '' || empty($codes) || !domains::tables_available()) {
+        if ($domain === '' || empty($codes) || !domains::installed()) {
             return [];
         }
 
@@ -247,13 +256,13 @@ class api {
         $wanted = array_flip(array_values($callerkeys));
         [$insql, $params] = $DB->get_in_or_equal(array_keys($wanted), SQL_PARAMS_NAMED, 'codekey');
         $params['domainid'] = (int)$record->id;
-        $rows = $DB->get_records_select(
+        $rows = domains::read(fn() => $DB->get_records_select(
             domains::ITEM_TABLE,
             "domainid = :domainid AND codekey $insql",
             $params,
             '',
             'id, code, codekey, label, active, parentid'
-        );
+        ), []);
         $bykey = [];
         $parentids = [];
         foreach ($rows as $row) {
@@ -335,7 +344,7 @@ class api {
             return $empty;
         }
         $domain = keys::domain($domain);
-        if ($domain === '' || !domains::tables_available()) {
+        if ($domain === '' || !domains::installed()) {
             return $empty;
         }
         $record = domains::get($domain);
@@ -434,7 +443,7 @@ class api {
                  WHERE ' . $where . '
               ORDER BY i.sortorder ASC, i.searchkey ASC, i.codekey ASC';
         // Rows already found can reappear in a later group, so read that many extra.
-        $rows = $DB->get_records_sql($sql, $params, 0, $missing + count($found));
+        $rows = domains::read(fn() => $DB->get_records_sql($sql, $params, 0, $missing + count($found)), []);
         foreach ($rows as $row) {
             if (count($found) >= $wanted) {
                 break;

@@ -6,11 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [v5.3-r3] - Unreleased
 
-Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100505`, release `v5.3-r3`. Bounds on
+Moodle 5.3 branch (`MOODLE_503_STABLE`): version `2026100506`, release `v5.3-r3`. Bounds on
 the input that the search and the CSV import process, a predefined service that starts
 closed, and code keys that no longer outgrow their column.
 
 ### Fixed
+- A CSV import that fails after some of its groups of 5000 rows were saved says how many items were inserted and
+  updated before the error, beside the error itself: the page showed the error alone, as if nothing had been
+  imported. `manager::upsert_items_chunked()` throws the new `local\partial_import_exception`, which keeps the
+  original error code and message and carries the counts.
+- Two writers of items no longer cross. `manager::upsert_items()`, `upsert_items_chunked()` and `rekey_items()` take
+  one core lock over their checks and their writes, so two requests can no longer store a parent cycle between them,
+  and a code both of them add is updated by the second one instead of being refused as a collision. A write that
+  still waits after ten seconds is refused with the new error `errorbusy`, with nothing saved: a web service
+  integration should try the call again.
+- The read paths (`resolver` and `api`) no longer read the list of every table of the database on each request. They
+  look at the plugin's recorded version, which core serves from its configuration cache, and still answer nothing
+  when a table turns out to be missing.
+- `resolver::resolve_bulk()` stores the labels it read in one cache call instead of one per label, which on Redis cost
+  two commands each.
 - Domain names, descriptions and item labels are plain text on a site that has switched off "Remove HTML tags
   from all activity names" (`formatstringstriptags`), where `format_string()` returns HTML even with escaping off and
   "R&D" was drawn as "R&amp;D". They are formatted by the new `local\plaintext` helper, held by a test that scans the

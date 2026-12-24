@@ -105,7 +105,12 @@ tests/generator/lib.php     create_domain, create_item (through the manager)
 - **Read paths degrade, write paths throw.** `resolver` and `api` return empty
   results on missing tables or cache failure (a consumer's page must never
   break); `manager` throws `moodle_exception`. Keep new read paths silent and
-  new write paths loud.
+  new write paths loud. A read path asks `domains::installed()` (the recorded version, cached by
+  core) and runs its queries through `domains::read()`, which turns a missing table into "nothing";
+  `domains::tables_available()` reads the list of every table of the database and is for the manager.
+- **One writer of items at a time.** Every write of items runs in `manager::with_items_lock()`, one core
+  lock for all domains because a parent cycle can run through two, held from the first check to the
+  last chunk. A new write path takes it too and reads stored items inside it.
 - **Every key comes from `local\keys`.** `codekey` = the code with accents
   removed (NFD, combining marks dropped, recomposed to NFC) and lowercased; it
   carries the unique index and can still be longer than the code (U+1D15E never
@@ -136,6 +141,8 @@ tests/generator/lib.php     create_domain, create_item (through the manager)
 - **Events**: one `items_imported` per `upsert_items()` call; the chunked import
   fires one per committed chunk with that chunk's counts (pre-write drops added to
   the first), or one with the totals when nothing was written; none for an empty batch.
+- **A chunk that fails after others saved rows** throws `local\partial_import_exception`: the original
+  error code and message, plus the counts of the committed chunks.
 
 ## Testing notes
 

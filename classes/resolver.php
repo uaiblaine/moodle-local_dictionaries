@@ -72,7 +72,7 @@ class resolver {
         global $DB;
 
         $domain = keys::domain($domain);
-        if ($domain === '' || empty($codes) || !domains::tables_available()) {
+        if ($domain === '' || empty($codes) || !domains::installed()) {
             return [];
         }
 
@@ -119,13 +119,14 @@ class resolver {
         if (!empty($missing)) {
             [$insql, $params] = $DB->get_in_or_equal($missing, SQL_PARAMS_NAMED, 'codekey');
             $params['domainid'] = (int)$record->id;
-            $rows = $DB->get_records_select(
+            $rows = domains::read(fn() => $DB->get_records_select(
                 domains::ITEM_TABLE,
                 "domainid = :domainid AND codekey $insql",
                 $params,
                 '',
                 'id, codekey, label'
-            );
+            ), []);
+            $found = [];
             foreach ($rows as $row) {
                 $codekey = (string)$row->codekey;
                 // A collation that folds more than the code key does (MariaDB's utf8mb4_unicode_ci
@@ -135,9 +136,10 @@ class resolver {
                     continue;
                 }
                 $labelsbykey[$codekey] = (string)$row->label;
-                if ($cache) {
-                    self::cache_set_safe($cache, $cachekeys[$codekey], (string)$row->label);
-                }
+                $found[$cachekeys[$codekey]] = (string)$row->label;
+            }
+            if ($cache && $found) {
+                self::cache_set_many_safe($cache, $found);
             }
         }
 
@@ -158,7 +160,7 @@ class resolver {
      */
     public static function domain_exists(string $domain): bool {
         $domain = keys::domain($domain);
-        if ($domain === '' || !domains::tables_available()) {
+        if ($domain === '' || !domains::installed()) {
             return false;
         }
         return domains::get($domain) !== null;
@@ -210,18 +212,19 @@ class resolver {
     }
 
     /**
-     * Write one cache entry and swallow cache layer failures.
+     * Write cache entries in one call and swallow cache layer failures.
+     *
+     * One call, because a store may need several commands per call (Redis with a ttl does).
      *
      * @param cache $cache
-     * @param string $key
-     * @param string $value
+     * @param array $entries Map of cache key => value.
      * @return void
      */
-    private static function cache_set_safe(cache $cache, string $key, string $value): void {
+    private static function cache_set_many_safe(cache $cache, array $entries): void {
         try {
-            $cache->set($key, $value);
+            $cache->set_many($entries);
         } catch (\Throwable $e) {
-            debugging('local_dictionaries: cache set failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            debugging('local_dictionaries: cache set_many failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
     }
 }
